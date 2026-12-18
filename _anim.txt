@@ -1,0 +1,33 @@
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+  // Gentle ceiling fan spin in Floor 2 corridors!
+  fanBlades.forEach(f => f.rotation.y += dt * 1.4);
+  animatePath(dt);
+  updateHotspots();
+  if (camAnim){
+    camAnim.t = Math.min(1, camAnim.t + dt * 1.6);
+    const k = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.fromP, camAnim.toP, k);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, k);
+    controls.update();
+    if (camAnim.t >= 1) camAnim = null;
+  } else if (mode === 'walk'){
+    updateWalk(dt);
+  } else {
+    controls.update();
+  }
+  // Rotate compass needle to camera heading
+  const heading = mode === 'walk' ? -yaw : Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  $('compass-needle').style.transform = `rotate(${heading * 180 / Math.PI}deg)`;
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+setTimeout(() => $('loading').classList.add('done'), 420);
+})();
+</script>
+</body>
+</html>  marble: std({ map: marbleTex, roughness:0.22, metalness:0.06, envMapIntensity:0.9 }),
+  corridorMarble: std({ map:

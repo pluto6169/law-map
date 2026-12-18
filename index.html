@@ -264,6 +264,7 @@ canvas.webgl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-a
   <div class="group">
     <button class="ui-btn" id="btn-fps">🎮 تجول FPS</button>
     <button class="ui-btn" id="btn-blueprint">📐 مخطط 2D</button>
+    <button class="ui-btn active" id="btn-quality" title="تأثيرات واقعية (إضاءة/انعكاسات/تنعيم)">✨ واقعية</button>
   </div>
 </header>
 
@@ -372,6 +373,17 @@ canvas.webgl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-a
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/ConvolutionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js"></script>
 <script>
 'use strict';
 (() => {
@@ -414,8 +426,39 @@ const REF_PHOTOS = [
   { id:'scale', file:'مرجع مقياس السلم.jpg', title:'مرجع قياس الارتفاعات (صورة جماعية)', note:'استُخدمت قامة الطلاب (~1.62–1.78 م) ودرابزين البسطة (~0.98 م) و17 درجة رخامية لمعايرة ارتفاع السقف (~9.2 م بالبهو).', preset:'lobby_in', rooms:['الممر المركزي','سلم للطابق الثاني'] },
   { id:'f2_left', file:'بعد صعود السلم ممر الجهة اليسري يوجد هذه البوابة.jpg', title:'ممر الجهة اليسرى (الدور الثاني)', note:'قاطع زجاجي بإطار ألومنيوم وبوابة بقفل بصمة/أرقام أسود، وتكييف/طفايات حريق على الجانبين.', preset:'f2_left', rooms:['الممر الرئيسي'] },
   { id:'f2_right', file:'بعد صعود السلم ممر الجهه اليمني لقاعات الاطلاع.jpg', title:'ممر الجهة اليمنى (قاعات الاطلاع)', note:'أرضية تيرازو بإطار أسود مزدوج، مراوح سقف، بانو/منور سقف مذهّب، وحائط ويسكونت زيتوني-رمادي.', preset:'f2_right', rooms:['الممر الرئيسي (شرق)'] },
-  { id:'arabic_books', file:'قاعة الكتب العربي بعد الدخول من المبني الدور الاولي في اخر الجهه اليمني.jpg', title:'قاعة الكتب العربي (الدور الأول)', note:'وحدات أرفف متحركة مدمجة (Compact Shelving) بعجلات سوداء ثلاثية الأذرع، أعمدة كورنثية، كاميرا وعربية كتب.', preset:'books', rooms:['قاعة الكتب 1 (00-02, 10-13)'] },
-  { id:'tech_ops', file:'قاعة العمليات الفنية يوجد ثلاث اجهزة متوزعة تحت كل شباك والاجهزة فالمنتصف ورفوف فباقي الاماكن للمفهرسين.jpg', title:'قاعة العمليات الفنية (الدور الثاني)', note:'أرضية باركيه خشبية دافئة، شبابيك فرنسية بيضاء، أرفف معدن رمادية، صفّان من المكاتب بالمنتصف و3 تحت الشبابيك.', preset:'tech_ops', rooms:['عمليات فنية'] }
+  { id:'arabic_books', file:'قاعة الكتب العربي بعد الدخول من المبني الدور الاولي في اخر الجهه اليمني.jpg', title:'قاعة الكتب العربي (الدور الأول)', note:'وحدات أرفف متحركة مدمجة (Compact Shelving) بعجلات سوداء ثلاثية الأذرع، أعمدة كورنثية، كاميرا وعربية كتب.', preset:'books', rooms:['قاعة الكتب العربية 1 (00-02, 10-13)'] },
+  { id:'tech_ops', file:'قاعة العمليات الفنية يوجد طاولة اجتماعات مطبوعة تحتها ملف شبكات وأسلاك وبها 3 اجهزة الكمبيوتر والاقفال بالمنضدة وفوقها شاشات تلفزيون.jpg', title:'قاعة العمليات الفنية والتزويد (الدور الثاني)', note:'بيئة باركيه دافئة، شبكات وأسلاك مرتبة، طاولة اجتماعات، صفوف معدات تقنية، وشاشات حائط للمراقبة/العرض. قسم التزويد بنفس التقسيمة.', preset:'tech_ops', rooms:['قسم العمليات الفنية والتزويد'] },
+  // ---- صور ميدانية إضافية مرفقة (أرشيف) ----
+  { id:'wa0', file:"WhatsApp Image 2026-12-07 at 12.58.30 AM.jpeg", title:"صورة ميدانية من المكتبة (1)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa1', file:"WhatsApp Image 2026-12-07 at 12.58.32 AM.jpeg", title:"صورة ميدانية من المكتبة (2)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa2', file:"WhatsApp Image 2026-12-07 at 12.58.33 AM.jpeg", title:"صورة ميدانية من المكتبة (3)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa3', file:"WhatsApp Image 2026-12-07 at 12.58.34 AM (1).jpeg", title:"صورة ميدانية من المكتبة (4)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa4', file:"WhatsApp Image 2026-12-07 at 12.58.34 AM.jpeg", title:"صورة ميدانية من المكتبة (5)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa5', file:"WhatsApp Image 2026-12-07 at 12.58.36 AM (1).jpeg", title:"صورة ميدانية من المكتبة (6)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa6', file:"WhatsApp Image 2026-12-07 at 12.58.36 AM.jpeg", title:"صورة ميدانية من المكتبة (7)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa7', file:"WhatsApp Image 2026-12-07 at 12.58.37 AM.jpeg", title:"صورة ميدانية من المكتبة (8)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa8', file:"WhatsApp Image 2026-12-07 at 12.58.38 AM.jpeg", title:"صورة ميدانية من المكتبة (9)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa9', file:"WhatsApp Image 2026-12-07 at 12.58.39 AM (1).jpeg", title:"صورة ميدانية من المكتبة (10)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa10', file:"WhatsApp Image 2026-12-07 at 12.58.39 AM.jpeg", title:"صورة ميدانية من المكتبة (11)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa11', file:"WhatsApp Image 2026-12-07 at 12.58.40 AM (1).jpeg", title:"صورة ميدانية من المكتبة (12)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa12', file:"WhatsApp Image 2026-12-07 at 12.58.40 AM.jpeg", title:"صورة ميدانية من المكتبة (13)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa13', file:"WhatsApp Image 2026-12-07 at 12.58.41 AM.jpeg", title:"صورة ميدانية من المكتبة (14)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa14', file:"WhatsApp Image 2026-12-07 at 12.58.45 AM (1).jpeg", title:"صورة ميدانية من المكتبة (15)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa15', file:"WhatsApp Image 2026-12-07 at 12.58.45 AM.jpeg", title:"صورة ميدانية من المكتبة (16)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa16', file:"WhatsApp Image 2026-12-07 at 12.58.46 AM.jpeg", title:"صورة ميدانية من المكتبة (17)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa17', file:"WhatsApp Image 2026-12-07 at 12.58.47 AM.jpeg", title:"صورة ميدانية من المكتبة (18)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa18', file:"WhatsApp Image 2026-12-07 at 12.58.48 AM.jpeg", title:"صورة ميدانية من المكتبة (19)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa19', file:"WhatsApp Image 2026-12-07 at 12.58.49 AM (1).jpeg", title:"صورة ميدانية من المكتبة (20)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa20', file:"WhatsApp Image 2026-12-07 at 12.58.49 AM.jpeg", title:"صورة ميدانية من المكتبة (21)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa21', file:"WhatsApp Image 2026-12-07 at 12.58.50 AM (1).jpeg", title:"صورة ميدانية من المكتبة (22)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa22', file:"WhatsApp Image 2026-12-07 at 12.58.50 AM.jpeg", title:"صورة ميدانية من المكتبة (23)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa23', file:"WhatsApp Image 2026-12-07 at 12.58.51 AM.jpeg", title:"صورة ميدانية من المكتبة (24)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa24', file:"WhatsApp Image 2026-12-07 at 12.58.52 AM.jpeg", title:"صورة ميدانية من المكتبة (25)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa25', file:"WhatsApp Image 2026-12-07 at 12.58.53 AM.jpeg", title:"صورة ميدانية من المكتبة (26)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa26', file:"WhatsApp Image 2026-12-07 at 12.58.57 AM (1).jpeg", title:"صورة ميدانية من المكتبة (27)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa27', file:"WhatsApp Image 2026-12-07 at 12.58.57 AM.jpeg", title:"صورة ميدانية من المكتبة (28)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa28', file:"WhatsApp Image 2026-12-07 at 12.58.58 AM (1).jpeg", title:"صورة ميدانية من المكتبة (29)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] },
+  { id:'wa29', file:"WhatsApp Image 2026-12-07 at 12.58.58 AM.jpeg", title:"صورة ميدانية من المكتبة (30)", note:"صورة مرفقة من الموقع (مرجع بصري للمطابقة والتحسين).", preset:'overview', rooms:[] }
 ];
 
 /* =========================================================
@@ -475,7 +518,7 @@ const FLOOR_DATA = [
       ['حمام', 15.0, 29.4, 19.2, 37.8, 'wc', 's'],
       ['قاعة تنمية المجموعات', 19.2, 29.4, 30.6, 37.8, 'ad', 's'],
       ['مكتب مديرة المكتبة', 30.6, 29.4, 36.0, 37.8, 'ad', 's'],
-      ['قاعة الكتب القرآنية', 42.4, 29.4, 49.0, 37.8, 'bk', 's'],
+      ['قاعة الكتب التراثية', 42.4, 29.4, 49.0, 37.8, 'bk', 's'],
       ['قاعة اطلاع 1', 49.0, 29.4, 57.6, 37.8, 'rd', 's'],
       ['قاعة اطلاع 3', 57.6, 29.4, 66.2, 37.8, 'rd', 's'],
       ['حمام', 66.2, 29.4, 70.6, 34.0, 'wc', 's'],
@@ -498,6 +541,7 @@ const TYPE_LABEL = {
   h:'ممر وبهو', h_f2_l:'ممر (بوابة زجاجية)', h_f2_r:'ممر قاعات الاطلاع'
 };
 const TYPE_DOT = {
+  it:'#b7d7ff',
   rd:'#8fc4d8', bk:'#d8b66f', bk_hero:'#f3c969', ad:'#a7b9b5', tech:'#e09c6d',
   sv:'#7eab8b', ds:'#f3d89c', wc:'#9fc0c8', st:'#d9cbb1', h:'#c0b8a8',
   h_f2_l:'#89b9d6', h_f2_r:'#c9b489'
@@ -528,16 +572,40 @@ const camera = new THREE.PerspectiveCamera(52, innerWidth/innerHeight, 0.12, 420
 camera.rotation.order = 'YXZ';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.className = 'webgl';
 renderer.physicallyCorrectLights = false;
 document.body.prepend(renderer.domElement);
+
+// Post-processing (realism boost): SSAO + subtle bloom + FXAA
+let composer = null, ssaoPass = null, bloomPass = null, fxaaPass = null;
+let useComposer = false;
+try {
+  composer = new THREE.EffectComposer(renderer);
+  const renderPass = new THREE.RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  ssaoPass = new THREE.SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssaoPass.kernelRadius = 0.55;
+  ssaoPass.minDistance = 0.002;
+  ssaoPass.maxDistance = 0.12;
+  composer.addPass(ssaoPass);
+  bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.14, 0.55, 0.88);
+  composer.addPass(bloomPass);
+  fxaaPass = new THREE.ShaderPass(THREE.FXAAShader);
+  const pr = renderer.getPixelRatio();
+  fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr), 1/(innerHeight*pr));
+  composer.addPass(fxaaPass);
+  useComposer = true;
+} catch(e) {
+  console.warn('Postprocessing unavailable, using direct renderer.', e);
+  useComposer = false;
+}
 
 // Environment map for realistic reflections (marble, chrome, glass)
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -571,11 +639,12 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffebd0, 1.38);
 sunLight.position.set(22, 58, 72);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(4096, 4096);
 Object.assign(sunLight.shadow.camera, { left:-58, right:58, top:42, bottom:-42, near:10, far:170 });
 sunLight.target.position.set(42, 0, 38);
-sunLight.shadow.bias = -0.00025;
-sunLight.shadow.normalBias = 0.03;
+sunLight.shadow.bias = -0.00018;
+sunLight.shadow.normalBias = 0.035;
+sunLight.shadow.radius = 1.2;
 scene.add(sunLight, sunLight.target);
 const rimLight = new THREE.DirectionalLight(0xb9d4ea, 0.42);
 rimLight.position.set(60, 26, -15);
@@ -713,6 +782,29 @@ const marbleTex = mkTex(256, 256, (ctx, w, h) => {
     ctx.lineWidth = 1 + seeded(i+3)*2.5; ctx.stroke();
   }
 });
+
+// Warm parquet wood floor (parkay) for rooms
+const woodTex = mkTex(256,256,(ctx,W,H) => {
+  ctx.fillStyle = '#caa26a'; ctx.fillRect(0,0,W,H);
+  const bw=64,bh=32;
+  for(let y=0;y<H;y+=bh){
+    for(let x=0;x<W;x+=bw){
+      const flip = ((x/bw)+(y/bh))%2===0;
+      ctx.save();
+      ctx.translate(x+bw/2, y+bh/2);
+      if(flip) ctx.rotate(Math.PI/2);
+      const g = ctx.createLinearGradient(-bw/2,-bh/2,bw/2,bh/2);
+      g.addColorStop(0,'rgba(120,72,28,0.10)'); g.addColorStop(0.5,'rgba(255,235,200,0.06)'); g.addColorStop(1,'rgba(70,40,15,0.12)');
+      ctx.fillStyle=g; ctx.fillRect(-bw/2+1,-bh/2+1,bw-2,bh-2);
+      ctx.strokeStyle='rgba(78,45,16,0.22)'; ctx.lineWidth=1.2; ctx.strokeRect(-bw/2+1,-bh/2+1,bw-2,bh-2);
+      for(let i=0;i<35;i++){ ctx.fillStyle=`rgba(70,40,15,${Math.random()*0.10})`; ctx.fillRect(-bw/2+2+Math.random()*(bw-4), -bh/2+2+Math.random()*(bh-4), 8+Math.random()*18, 1); }
+      ctx.restore();
+    }
+  }
+  for (let i=0;i<900;i++){ ctx.fillStyle=`rgba(60,35,10,${Math.random()*0.08})`; ctx.fillRect(Math.random()*W,Math.random()*H,2,1); }
+}, 8, 8);
+
+// Corridor tiled terrazzo with crisp double dark stripes (photos 7 & 8)
 
 // Warm honey-oak wooden plank floor (photo 11 — Technical Operations!)
 const woodFloorTex = mkTex(256, 256, (ctx, w, h) => {
@@ -1602,6 +1694,12 @@ function furnishGeneric(parent, type, r, fy, floor){
   } else if (type === 'sv'){
     box(parent, Math.min(r.w - 1.2, 2.6), 1.02, 0.55, r.cx, fy + 0.51, r.cz, M.woodWarm);
     box(parent, Math.min(r.w - 1.1, 2.7), 0.06, 0.62, r.cx, fy + 1.04, r.cz, M.marble, { cast:false });
+    // سيرفر/معدات لمسح رقمي
+    if (r.w > 4) {
+      box(parent, 0.7, 1.8, 0.7, r.x1 + 0.8, fy + 0.9, r.z1 + 0.8, M.blackIron, { cast:false });
+      box(parent, 0.62, 0.06, 0.62, r.x1 + 0.8, fy + 1.45, r.z1 + 0.82, M.blueLed, { cast:false });
+      box(parent, 0.62, 0.06, 0.62, r.x1 + 0.8, fy + 1.25, r.z1 + 0.82, M.blueLed, { cast:false });
+    }
   } else if (type === 'wc'){
     const n = Math.max(1, Math.min(3, Math.floor(r.w / 1.45)));
     for (let i = 0; i < n; i++){
@@ -1631,11 +1729,20 @@ function buildFloors(){
       const isCoreAtrium = (fi === 0 && (name === 'المدخل الرئيسي' || name === 'الممر المركزي' || name === 'سلم للطابق الثاني' || name === 'مدخل ذوي الهمم' || name === 'استقبال'));
       if (!isCoreAtrium){
         let floorMat = M.terrazzo;
-        if (type === 'h_f2_l' || type === 'h_f2_r' || type === 'h') floorMat = M.corrTile;
-        else if (type === 'tech') floorMat = M.woodFloor;
-        else if (type === 'bk_hero' || type === 'bk') floorMat = M.epoxy;
-        else if (type === 'wc') floorMat = M.wcTile;
-        else if (type === 'st') floorMat = M.marble;
+        if (fi === 0) {
+          // الدور الأول (الأرضي): رخام/بلاط طبيعي كما بالصور
+          if (type === 'h' || type === 'h_f2_l' || type === 'h_f2_r') floorMat = M.corridorMarble || M.corrTile;
+          else if (type === 'st') floorMat = M.marble;
+          else if (type === 'wc') floorMat = M.wcTile;
+          else if (type === 'bk_hero' || type === 'bk') floorMat = M.corridorMarble || M.terrazzo;
+          else floorMat = M.corridorMarble || M.terrazzo; // rooms on ground floor marble
+        } else {
+          // الدور الثاني: قاعات باركيه خشب، الممرات والسلالم رخام/بلاط
+          if (type === 'h_f2_l' || type === 'h_f2_r' || type === 'h') floorMat = M.corridorMarble || M.corrTile;
+          else if (type === 'st') floorMat = M.marble;
+          else if (type === 'wc') floorMat = M.wcTile;
+          else floorMat = M.woodFloor; // all rooms parquet
+        }
         const slab = box(fg, w, 0.22, d, cx, fy - 0.11, cz, floorMat, {
           cast: false, pick: true, userData: { floor: fi, index: ri }
         });
@@ -1667,9 +1774,10 @@ function buildFloors(){
       }
 
       // Hero & generic furnishings
+      const rtype = (name.toLowerCase().includes('it') || name.includes('آي تي') || name.includes('حاسب')) ? 'it' : type;
       if (type === 'bk_hero') furnishArabicBooksHero(fg, rect, fy, fi);
       else if (type === 'tech') furnishTechOpsHero(fg, rect, fy, fi);
-      else if (!isCorridor) furnishGeneric(fg, type, rect, fy, fi);
+      else if (!isCorridor) furnishGeneric(fg, rtype, rect, fy, fi);
 
       // Room floating Arabic label
       addLabel(fg, name, cx, fy + wh + 0.55, cz, w);
@@ -1946,6 +2054,12 @@ $('info-path-btn').onclick = () => { if (selectedRoom) { showPathTo(selectedRoom
 $('btn-fps').onclick = toggleFPS;
 $('btn-blueprint').onclick = toggleBlueprint;
 $('interact-close').onclick = closeHotspot;
+$('btn-quality').onclick = () => {
+  useComposer = !useComposer && !!composer;
+  $('btn-quality').classList.toggle('active', useComposer);
+  $('btn-quality').textContent = useComposer ? '✨ واقعية' : '⚡ أداء';
+  setNotice(useComposer ? 'تم تفعيل الوضع الواقعي (SSAO + Bloom + FXAA).' : 'تم تفعيل وضع الأداء (إيقاف التأثيرات الثقيلة).');
+};
 
 let noticeTimer;
 function setNotice(msg){
@@ -1983,7 +2097,7 @@ const HOTSPOTS = [
   { id:'gate', pos:[39.2,0,41.0], radius:2.4, floor:0, title:'بوابات الدخول', desc:'منطقة تنظيم الدخول والخروج وتأمين المقتنيات.', items:['بوابات مرور آمنة','تنظيم حركة الرواد','الالتزام بتعليمات المكتبة'] },
   { id:'stairs', pos:[39.2,0,35.5], radius:2.8, floor:0, title:'السلم الرئيسي', desc:'يربط الدور الأرضي بالدور الثاني المؤدي لقاعات الاطلاع والعمليات الفنية.', items:['صعود للدور الثاني','الوصول لقاعات الاطلاع','الوصول لقسم العمليات الفنية'] },
   { id:'arabic', pos:[60.9,0,38.2], radius:3.2, floor:0, title:'قاعة الكتب العربية', desc:'قاعة الكتب العربية بنظام الأرفف المدمجة عالية الكثافة.', items:['كتب عربية مرتبة بالتصنيف','ممرات اطلاع بين الأرفف','مساحة هادئة للبحث'] },
-  { id:'tech', pos:[28.8,5.0,38.2], radius:3.0, floor:1, title:'قاعة العمليات الفنية', desc:'مساحة العمل الفني لإعداد وتجهيز مصادر المعلومات.', items:['الفهرسة والتكشيف','التجهيز والمعالجة الفنية','محطات عمل للحاسب'] },
+  { id:'tech', pos:[28.8,5.0,38.2], radius:3.0, floor:1, title:'قسم العمليات الفنية / التزويد', desc:'مساحة العمليات الفنية والتزويد (بنفس التقسيمة) لإعداد وتجهيز مصادر المعلومات.', items:['الفهرسة والتكشيف','التجهيز والمعالجة الفنية والتزويد','محطات عمل للحاسب'] },
   { id:'reading1', pos:[28.5,5.0,42.8], radius:2.4, floor:1, title:'قاعة اطلاع 1', desc:'قاعة مخصصة للاطلاع والقراءة الهادئة.', items:['جلسات قراءة فردية','اطلاع على المصادر','هدوء وتركيز'] },
 ];
 
@@ -2139,7 +2253,7 @@ const TOUR_STEPS = [
   { preset:'stairs_top', title:'السلم المؤدي للدور الثاني', text:'السلم الرئيسي يصعد بك إلى الدور الثاني حيث قاعات الاطلاع والخدمات الفنية في تسلسل حركة مريح.' },
   { preset:'f2_right',   title:'ممرات وقاعات الدور الثاني', text:'الدور الثاني يضم ممرات وقاعات اطّلاع منظمة، مع أبواب زجاجية وإضاءة واضحة تساعد على التوجيه.' },
   { preset:'books',      title:'قاعة الكتب العربية', text:'قاعة الكتب العربية مجهزة بنظام أرفف مدمج عالي الكثافة لزيادة السعة مع سهولة الوصول.' },
-  { preset:'tech_ops',   title:'العمليات الفنية', text:'قسم العمليات الفنية حيث يتم الفهرسة والتجهيز والمعالجة الفنية لمصادر المعلومات قبل إتاحتها.' },
+  { preset:'tech_ops',   title:'العمليات الفنية والتزويد', text:'قسم العمليات الفنية والتزويد (بنفس التقسيمة) حيث تتم الفهرسة والتجهيز والمعالجة الفنية لمصادر المعلومات. كما توجد أجهزة خدمة ذاتية/حاسب بالقاعات المخصصة.' },
   { preset:'overview',   title:'نظرة شاملة', text:'بهذا تكتمل الجولة: مبنى واضح الهوية، حركة سهلة، وخدمات مكتبية مرتبة تخدم الباحث والزائر بكفاءة.' }
 ];
 
@@ -2408,6 +2522,11 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  if (composer) composer.setSize(innerWidth, innerHeight);
+  if (fxaaPass && fxaaPass.material && fxaaPass.material.uniforms['resolution']){
+    const pr = renderer.getPixelRatio();
+    fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr), 1/(innerHeight*pr));
+  }
 });
 
 /* =========================================================
@@ -2459,7 +2578,7 @@ function animate(now){
   // Rotate compass needle to camera heading
   const heading = mode === 'walk' ? -yaw : Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
   $('compass-needle').style.transform = `rotate(${heading * 180 / Math.PI}deg)`;
-  renderer.render(scene, camera);
+  if (useComposer && composer) composer.render(); else renderer.render(scene, camera);
 }
 
 requestAnimationFrame(animate);
@@ -2467,4 +2586,5 @@ setTimeout(() => $('loading').classList.add('done'), 420);
 })();
 </script>
 </body>
-</html>
+</html>  marble: std({ map: marbleTex, roughness:0.22, metalness:0.06, envMapIntensity:0.9 }),
+  corridorMarble: std({ map: marbleTex, roughness:0.18, metalness:0.08, envMapIntensity:1.0 }),
