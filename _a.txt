@@ -1,3 +1,0 @@
-function animate(now){
-  requestAnimationFrame(animate);
-  const dt = Math.min((now -
